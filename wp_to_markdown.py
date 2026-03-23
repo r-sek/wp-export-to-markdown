@@ -67,11 +67,21 @@ class WPPost:
     tags: list = field(default_factory=list)
 
 
+def _strip_invalid_xml_chars(raw: bytes) -> bytes:
+    """Remove characters that are illegal in XML 1.0."""
+    return re.sub(
+        rb'[\x00-\x08\x0b\x0c\x0e-\x1f]',
+        b'',
+        raw,
+    )
+
+
 def parse_wxr(filepath: str, post_types: List[str]):
     """Parse WXR XML and return (posts, attachment_map)."""
+    raw = Path(filepath).read_bytes()
+    raw = _strip_invalid_xml_chars(raw)
     parser = etree.XMLParser(resolve_entities=False, no_network=True, dtd_validation=False)
-    tree = etree.parse(filepath, parser)
-    root = tree.getroot()
+    root = etree.fromstring(raw, parser)
     ns = detect_namespaces(root)
 
     # Build attachment map: post_id -> URL
