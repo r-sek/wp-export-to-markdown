@@ -30,17 +30,19 @@ WordPress 管理画面 → ツール → エクスポート → すべてのコ�
 
 ```bash
 # 基本（画像ダウンロード付き）
-python3 wp_to_markdown.py export.xml
+./wp-to-markdown.sh export.xml
 
 # 出力先を指定
-python3 wp_to_markdown.py export.xml -o ./hugo-content
+./wp-to-markdown.sh export.xml -o ./hugo-content
 
 # 画像ダウンロードなし
-python3 wp_to_markdown.py export.xml --no-download-images
+./wp-to-markdown.sh export.xml --no-download-images
 
 # 投稿のみ変換（固定ページを除外）
-python3 wp_to_markdown.py export.xml --post-types post
+./wp-to-markdown.sh export.xml --post-types post
 ```
+
+初回実行時に依存パッケージが自動でインストールされます。
 
 ### オプション
 
