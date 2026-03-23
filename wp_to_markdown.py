@@ -3,7 +3,6 @@
 
 import os
 import re
-import sys
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -70,7 +69,8 @@ class WPPost:
 
 def parse_wxr(filepath: str, post_types: List[str]):
     """Parse WXR XML and return (posts, attachment_map)."""
-    tree = etree.parse(filepath)
+    parser = etree.XMLParser(resolve_entities=False, no_network=True, dtd_validation=False)
+    tree = etree.parse(filepath, parser)
     root = tree.getroot()
     ns = detect_namespaces(root)
 
@@ -117,6 +117,9 @@ def parse_wxr(filepath: str, post_types: List[str]):
         # Generate slug from title if missing
         if not post.slug:
             post.slug = re.sub(r"[^a-z0-9]+", "-", post.title.lower()).strip("-") or f"post-{post.post_id}"
+
+        # Sanitize slug to prevent path traversal
+        post.slug = re.sub(r"[./\\]", "-", post.slug).strip("-") or f"post-{post.post_id}"
 
         posts.append(post)
 
@@ -223,7 +226,7 @@ def download_images(image_urls: List[str], dest_dir: Path, session: requests.Ses
     for url in image_urls:
         if url in url_to_local:
             continue
-        if not url.startswith("http"):
+        if not url.startswith("http://") and not url.startswith("https://"):
             continue
 
         # Derive filename
@@ -248,7 +251,10 @@ def download_images(image_urls: List[str], dest_dir: Path, session: requests.Ses
             counter += 1
         seen_filenames.add(filename)
 
-        dest_path = dest_dir / filename
+        dest_path = (dest_dir / filename).resolve()
+        if not str(dest_path).startswith(str(dest_dir.resolve())):
+            log.warning(f"Skipping image with unsafe filename: {filename}")
+            continue
         if dest_path.exists():
             url_to_local[url] = filename
             log.debug(f"Already exists: {filename}")
